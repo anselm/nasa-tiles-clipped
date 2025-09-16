@@ -25,6 +25,16 @@ import {
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 
+// Get token from URL parameters
+const urlParams = new URLSearchParams(window.location.search);
+const CESIUM_ION_TOKEN = urlParams.get('token') || '';
+
+// Debug: Log the token to help identify issues
+if (CESIUM_ION_TOKEN) {
+    console.log('Cesium Ion Token received:', CESIUM_ION_TOKEN);
+} else {
+    console.warn('No Cesium Ion Token provided in URL parameters');
+}
 const lat = 7.6455
 const lon = 122.4
 
@@ -40,10 +50,6 @@ const CAMERA_MAX_DISTANCE =  2000000
 let camera, controls, scene, renderer, tiles;
 let onLoadModel, onDisposeModel; // Store event handlers for cleanup
 let boundaryMesh; // Store boundary mesh for render control
-
-// Get Cesium Ion token from URL parameters
-const urlParams = new URLSearchParams(window.location.search);
-const CESIUM_ION_TOKEN = urlParams.get('cesiumToken');
 
 const raycaster = new Raycaster();
 raycaster.firstHitOnly = true;
@@ -123,11 +129,6 @@ function reinstantiateTiles() {
 		scene.remove( tiles.group );
 		tiles.dispose();
 		tiles = null;
-	}
-
-	if (!CESIUM_ION_TOKEN) {
-		console.error('Cesium Ion token not provided. Please add ?cesiumToken=YOUR_TOKEN to the URL');
-		return;
 	}
 
 	tiles = new TilesRenderer();
@@ -376,17 +377,7 @@ function onWindowResize() {
 
 function animate() {
 	requestAnimationFrame( animate );
-	if (!tiles) {
-		// Show error message if tiles couldn't be loaded
-		if (!CESIUM_ION_TOKEN && !document.getElementById('token-error')) {
-			const errorDiv = document.createElement('div');
-			errorDiv.id = 'token-error';
-			errorDiv.style.cssText = 'position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-family: Arial; text-align: center; background: rgba(0,0,0,0.7); padding: 20px; border-radius: 10px;';
-			errorDiv.innerHTML = '<h2>Cesium Ion Token Required</h2><p>Please add ?cesiumToken=YOUR_TOKEN to the URL</p>';
-			document.body.appendChild(errorDiv);
-		}
-		return;
-	}
+	if (!tiles) return;
 	controls.update();
 	tiles.setResolutionFromRenderer( camera, renderer );
 	tiles.setCamera( camera );
