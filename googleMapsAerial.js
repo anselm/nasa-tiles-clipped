@@ -41,6 +41,10 @@ let camera, controls, scene, renderer, tiles;
 let onLoadModel, onDisposeModel; // Store event handlers for cleanup
 let boundaryMesh; // Store boundary mesh for render control
 
+// Get Cesium Ion token from URL parameters
+const urlParams = new URLSearchParams(window.location.search);
+const CESIUM_ION_TOKEN = urlParams.get('cesiumToken');
+
 const raycaster = new Raycaster();
 raycaster.firstHitOnly = true;
 
@@ -119,6 +123,11 @@ function reinstantiateTiles() {
 		scene.remove( tiles.group );
 		tiles.dispose();
 		tiles = null;
+	}
+
+	if (!CESIUM_ION_TOKEN) {
+		console.error('Cesium Ion token not provided. Please add ?cesiumToken=YOUR_TOKEN to the URL');
+		return;
 	}
 
 	tiles = new TilesRenderer();
@@ -367,7 +376,17 @@ function onWindowResize() {
 
 function animate() {
 	requestAnimationFrame( animate );
-	if (!tiles) return;
+	if (!tiles) {
+		// Show error message if tiles couldn't be loaded
+		if (!CESIUM_ION_TOKEN && !document.getElementById('token-error')) {
+			const errorDiv = document.createElement('div');
+			errorDiv.id = 'token-error';
+			errorDiv.style.cssText = 'position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-family: Arial; text-align: center; background: rgba(0,0,0,0.7); padding: 20px; border-radius: 10px;';
+			errorDiv.innerHTML = '<h2>Cesium Ion Token Required</h2><p>Please add ?cesiumToken=YOUR_TOKEN to the URL</p>';
+			document.body.appendChild(errorDiv);
+		}
+		return;
+	}
 	controls.update();
 	tiles.setResolutionFromRenderer( camera, renderer );
 	tiles.setCamera( camera );
